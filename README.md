@@ -18,7 +18,8 @@ npm install
 
 Скопируйте `.env.example` в `.env.local` и заполните:
 
-- `VK_ACCESS_TOKEN` — серверный access token ВКонтакте (не коммитить)
+- `VK_ACCESS_TOKEN` — серверный user access token ВКонтакте (не коммитить)
+- `VK_CLIENT_ID` / `VK_CLIENT_SECRET` — нужны только если вы хотите получить `VK_ACCESS_TOKEN` через OAuth code flow (см. ниже)
 - `VK_API_VERSION` — версия VK API (по умолчанию `5.199`)
 - `VK_STATUS_TEMPLATE` — шаблон статуса, используйте `{{query}}` (опционально)
 
@@ -49,12 +50,21 @@ npm run dev:client
 1) Создайте проект на Vercel и подключите репозиторий.
 2) Добавьте env vars в настройках проекта:
    - `VK_ACCESS_TOKEN`
+   - (опционально) `VK_CLIENT_ID`, `VK_CLIENT_SECRET` (для получения токена через OAuth)
    - `VK_API_VERSION` (опционально)
    - `VK_STATUS_TEMPLATE` (опционально)
 3) Деплой.
+
+## Как получить `VK_ACCESS_TOKEN`, если приложение ВК типа “Web”
+
+1) В настройках VK приложения найдите “Защищённый ключ” (client secret) и сохраните его **только** в env vars на Vercel:
+   - `VK_CLIENT_ID` = ID приложения
+   - `VK_CLIENT_SECRET` = защищённый ключ
+2) После деплоя откройте в браузере:
+   - `https://ВАШ-ДОМЕН.vercel.app/api/vk/oauth-start`
+3) ВК попросит доступ, затем страница покажет токен. Скопируйте его в `VK_ACCESS_TOKEN` и сделайте Redeploy.
 
 ## Безопасность
 
 - Никогда не добавляйте `VK_ACCESS_TOKEN` в репозиторий.
 - Не пишите токен во frontend-код и не сохраняйте его в `localStorage`/`sessionStorage`.
-
