@@ -1,64 +1,60 @@
-# Vertila — Magic Draw
+# VK Status Reveal MVP (Vite + React + Vercel Functions)
 
-## Идея
+Минималистичная веб-страница “поиска” для эффекта:
+пользователь вводит запрос → фронтенд отправляет его на `/api/reveal` → сервер меняет статус ВК через `status.set` → браузер переходит на реальный поиск Яндекса с тем же запросом.
 
-Есть мастер-админка, которая генерирует 5-символьный код шоу (например `TY1QZ`).
+Важно:
+- Это **не копия Яндекса** и без логотипов/бренд-элементов.
+- Приложение принимает **только текст запроса** (без логинов/паролей/cookies/платёжных данных и т.п.).
+- `VK_ACCESS_TOKEN` хранится **только на сервере** (env vars). Не коммитьте токен.
 
-Дальше получаются две короткие ссылки:
-- зритель: `https://domain/TY1QZ`
-- фокусник: `https://domain/TY1QZ/admin`
-
-Если код не создан через Master Admin — по нему ничего не откроется.
-
-## Роуты
-
-- `/master` — мастер-админ (генерация кодов)
-- `/:code` — spectator page
-- `/:code/admin` — magician admin
-
-## Backend
-
-Backend — Node/Express + файловое хранилище (JSON).
-
-Важно: **без Render Persistent Disk** данные могут сбрасываться при редеплое/рестарте.
-
-API:
-- `POST /api/master/shows` (Basic Auth) → создаёт шоу, возвращает `{showCode, adminKey}`
-- `GET /api/shows/:code/config` → public-config (без текстов/картинок предсказаний)
-- `GET/PUT /api/shows/:code/admin` (header `x-admin-key`) → полный конфиг для фокусника
-- `POST /api/shows/:code/session` → выдаёт `sessionId`
-- `POST /api/shows/:code/reveal` → выдаёт одно предсказание после `locked`
-
-## Локальный запуск
+## Установка
 
 ```bash
 npm install
+```
+
+## Переменные окружения
+
+Скопируйте `.env.example` в `.env.local` и заполните:
+
+- `VK_ACCESS_TOKEN` — серверный access token ВКонтакте (не коммитить)
+- `VK_API_VERSION` — версия VK API (по умолчанию `5.199`)
+- `VK_STATUS_TEMPLATE` — шаблон статуса, используйте `{{query}}` (опционально)
+
+## Локальный запуск (рекомендуется, с serverless-функцией)
+
+Нужен Vercel CLI:
+
+```bash
+npm i -g vercel
+```
+
+Запуск:
+
+```bash
 npm run dev
 ```
 
-Env vars (опционально):
-- `MASTER_USER` (по умолчанию `master`)
-- `MASTER_PASS` (по умолчанию `master123`)
-- `STORE_PATH` (например `./data/store.json`)
+Откройте адрес, который покажет CLI (обычно `http://localhost:3000`).
 
-## Деплой на Render (один Web Service)
+## Локальный запуск только фронтенда (без `/api`)
 
-1) New → **Web Service** → подключи репозиторий.
-2) Build: `npm install && npm run build`
-3) Start: `npm run start`
-4) Env vars:
-- `MASTER_USER`
-- `MASTER_PASS`
-- `STORE_PATH` = `/data/store.json`
+```bash
+npm run dev:client
+```
 
-5) Рекомендуется: добавь **Persistent Disk** и примонтируй в `/data`.
+## Деплой на Vercel
 
-## Использование (быстро)
+1) Создайте проект на Vercel и подключите репозиторий.
+2) Добавьте env vars в настройках проекта:
+   - `VK_ACCESS_TOKEN`
+   - `VK_API_VERSION` (опционально)
+   - `VK_STATUS_TEMPLATE` (опционально)
+3) Деплой.
 
-1) Открой `/master`, введи логин/пароль мастера, нажми **Generate links**.
-2) В Master скопируй:
-   - spectator link (для телефона зрителя)
-   - magician link (для фокусника)
-   - admin key (фокусник введёт его один раз при входе)
-3) Фокусник на `/:code/admin` настраивает → жмёт **Save to server**.
-4) Зритель открывает `/:code` — настройки подхватываются.
+## Безопасность
+
+- Никогда не добавляйте `VK_ACCESS_TOKEN` в репозиторий.
+- Не пишите токен во frontend-код и не сохраняйте его в `localStorage`/`sessionStorage`.
+
