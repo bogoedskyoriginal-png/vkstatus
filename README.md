@@ -20,6 +20,7 @@ npm install
 
 - `VK_ACCESS_TOKEN` — серверный user access token ВКонтакте (не коммитить)
 - `VK_CLIENT_ID` / `VK_CLIENT_SECRET` — нужны только если вы хотите получить `VK_ACCESS_TOKEN` через OAuth code flow (см. ниже)
+- `ADMIN_KEY` — (опционально) защищает админ-эндпоинт `/api/admin/status` заголовком `x-admin-key`
 - `VK_API_VERSION` — версия VK API (по умолчанию `5.199`)
 - `VK_STATUS_TEMPLATE` — шаблон статуса, используйте `{{query}}` (опционально)
 
@@ -63,6 +64,14 @@ npm run dev:client
 2) После деплоя откройте в браузере:
    - `https://ВАШ-ДОМЕН.vercel.app/api/vk/oauth-start`
 3) ВК попросит доступ, затем страница покажет токен. Скопируйте его в `VK_ACCESS_TOKEN` и сделайте Redeploy.
+
+## Админка
+
+Откройте `/admin` на вашем домене (например `https://ВАШ-ДОМЕН.vercel.app/admin`):
+- Показывает, какие env vars на сервере заданы (без раскрытия значений)
+- Даёт ссылку на старт OAuth: `/api/vk/oauth-start`
+
+Примечание: из соображений безопасности токены/секреты **не вводятся и не сохраняются в браузере** — только через env vars Vercel.
 
 ## Безопасность
 

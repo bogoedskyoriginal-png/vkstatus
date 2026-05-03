@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import AdminPage from "./admin/AdminPage.jsx";
 
 function buildYandexUrl(query) {
   return `https://yandex.ru/search/?text=${encodeURIComponent(query)}`;
@@ -12,6 +13,9 @@ function normalizeQuery(input) {
 }
 
 export default function App() {
+  const isAdmin = typeof window !== "undefined" && window.location.pathname === "/admin";
+  if (isAdmin) return <AdminPage />;
+
   const [value, setValue] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const inputRef = useRef(null);
@@ -98,4 +102,3 @@ export default function App() {
     </div>
   );
 }
-
