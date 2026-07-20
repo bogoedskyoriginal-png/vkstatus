@@ -3,9 +3,14 @@ import { useMemo, useState } from "react";
 import type { TeamAssistant } from "../mockData";
 import { cn, formatNumber } from "./ui";
 
-export function AssistantTable({ assistants }: { assistants: TeamAssistant[] }) {
+type SubordinationMode = "functional" | "administrative";
+
+const administrativeManagers = ["Баранова Анна", "Медведев Олег", "Соловьева Ирина", "Титов Павел", "Яковлева Мария"];
+
+export function AssistantTable({ assistants, mode = "functional" }: { assistants: TeamAssistant[]; mode?: SubordinationMode }) {
   const [query, setQuery] = useState("");
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [groupExportOpen, setGroupExportOpen] = useState<string | null>(null);
   const [metricSort, setMetricSort] = useState<{ key: "requests" | "uniqueUsers" | "sessions" | "avgRequestsPerChat"; direction: "desc" | "asc" } | null>(null);
   const [expandedByOwner, setExpandedByOwner] = useState<Record<string, boolean>>({});
 
@@ -18,6 +23,8 @@ export function AssistantTable({ assistants }: { assistants: TeamAssistant[] }) 
     "Егоров Максим": "Васильев Михаил"
   };
 
+  const hash = (value: string) => value.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     if (!normalized) return assistants;
@@ -27,7 +34,7 @@ export function AssistantTable({ assistants }: { assistants: TeamAssistant[] }) 
   const grouped = useMemo(() => {
     const byOwner = new Map<string, TeamAssistant[]>();
     for (const assistant of filtered) {
-      const manager = managerByAuthor[assistant.owner] ?? "Без группы";
+      const manager = mode === "administrative" ? administrativeManagers[hash(assistant.owner) % administrativeManagers.length] : managerByAuthor[assistant.owner] ?? "Без группы";
       const current = byOwner.get(manager) ?? [];
       current.push(assistant);
       byOwner.set(manager, current);
@@ -44,11 +51,11 @@ export function AssistantTable({ assistants }: { assistants: TeamAssistant[] }) 
       });
     };
 
-    const managerOrder = ["Есина Яна", "Плишкин Роман", "Васильев Михаил", "Без группы"];
+    const managerOrder = mode === "administrative" ? [...administrativeManagers] : ["Есина Яна", "Плишкин Роман", "Васильев Михаил", "Без группы"];
     return [...byOwner.entries()]
       .sort((a, b) => managerOrder.indexOf(a[0]) - managerOrder.indexOf(b[0]))
       .map(([owner, items]) => ({ owner, assistants: sortItems(items) }));
-  }, [filtered, metricSort]);
+  }, [filtered, metricSort, mode]);
 
   const toggleSort = (key: "requests" | "uniqueUsers" | "sessions" | "avgRequestsPerChat") => {
     setMetricSort((current) => {
@@ -106,10 +113,10 @@ export function AssistantTable({ assistants }: { assistants: TeamAssistant[] }) 
           {isExportOpen ? (
             <div className="absolute right-0 top-[calc(100%+8px)] z-30 min-w-[150px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
               <button type="button" onClick={() => setIsExportOpen(false)} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
-                Скачать CSV
+                Скачать все подразделения CSV
               </button>
               <button type="button" onClick={() => setIsExportOpen(false)} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
-                Скачать XLSX
+                Скачать все подразделения XLSX
               </button>
             </div>
           ) : null}
@@ -173,7 +180,32 @@ export function AssistantTable({ assistants }: { assistants: TeamAssistant[] }) 
                   <td className="px-3 py-2 font-semibold text-slate-900">{formatNumber(requests)}</td>
                   <td className="px-3 py-2 text-slate-700">{formatNumber(uniqueUsers)}</td>
                   <td className="px-3 py-2 text-slate-700">{formatNumber(sessions)}</td>
-                  <td className="px-3 py-2 text-slate-700">{avg}</td>
+                  <td className="px-3 py-2 text-slate-700">
+                    <div className="flex items-center justify-between gap-2">
+                      <span>{avg}</span>
+                      <div className="relative shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setGroupExportOpen((current) => (current === owner ? null : owner))}
+                          className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+                          title="Скачать статистику подразделения"
+                          aria-label="Скачать статистику подразделения"
+                        >
+                          <Download size={13} />
+                        </button>
+                        {groupExportOpen === owner ? (
+                          <div className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[210px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+                            <button type="button" onClick={() => setGroupExportOpen(null)} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
+                              Скачать команду CSV
+                            </button>
+                            <button type="button" onClick={() => setGroupExportOpen(null)} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
+                              Скачать команду XLSX
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  </td>
                 </tr>
                 {isExpanded
                   ? ownerAssistants.map((assistant, index) => (

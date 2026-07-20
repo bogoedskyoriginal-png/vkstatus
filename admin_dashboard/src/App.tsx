@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Bot, CalendarDays, Gift, GraduationCap, Heart, Search, Sparkles } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { MegaMenu } from "./components/MegaMenu";
+import { MyAiStatsModal } from "./components/MyAiStatsModal";
 import { TeamActivityModal } from "./components/TeamActivityModal";
 import { TeamAssistantsModal } from "./components/TeamAssistantsModal";
 
-type OpenModal = "activity" | "assistants" | null;
+type OpenModal = "activity" | "assistants" | "myStats" | null;
 
 const news = [
   { title: "«Сфера» открывает годовую подписку на синхронизацию", date: "18 июня" },
@@ -16,7 +17,9 @@ const news = [
 export default function App() {
   const [openModal, setOpenModal] = useState<OpenModal>(() => {
     const modal = new URLSearchParams(window.location.search).get("modal");
-    return modal === "activity" || modal === "assistants" ? modal : null;
+    if (modal === "activity" || modal === "assistants") return modal;
+    if (modal === "my-stats") return "myStats";
+    return null;
   });
 
   const closeModal = () => {
@@ -26,7 +29,7 @@ export default function App() {
 
   return (
     <main className="min-h-screen overflow-hidden bg-[linear-gradient(115deg,#fff3fb_0%,#e8fbff_48%,#e8efff_100%)] text-slate-950">
-      <MegaMenu onOpenActivity={() => setOpenModal("activity")} onOpenAssistants={() => setOpenModal("assistants")} />
+      <MegaMenu onOpenActivity={() => setOpenModal("activity")} onOpenAssistants={() => setOpenModal("assistants")} onOpenMyStats={() => setOpenModal("myStats")} />
 
       <section className="mx-auto max-w-[1460px] px-5 pb-10 pt-10">
         <label className="mx-auto flex h-12 max-w-[675px] items-center gap-3 rounded-[24px] bg-slate-300/55 px-5 text-slate-600 shadow-sm backdrop-blur">
@@ -126,6 +129,7 @@ export default function App() {
 
       {openModal === "activity" ? <TeamActivityModal onClose={closeModal} /> : null}
       {openModal === "assistants" ? <TeamAssistantsModal onClose={closeModal} /> : null}
+      {openModal === "myStats" ? <MyAiStatsModal onClose={closeModal} /> : null}
     </main>
   );
 }

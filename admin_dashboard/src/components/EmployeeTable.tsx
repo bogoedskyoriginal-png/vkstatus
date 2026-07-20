@@ -3,15 +3,17 @@ import { useMemo, useState } from "react";
 import type { Employee } from "../mockData";
 import { cn, formatNumber } from "./ui";
 
-export function EmployeeTable({ employees }: { employees: Employee[] }) {
+type SubordinationMode = "functional" | "administrative";
+
+const functionalManagers = ["Есина Яна", "Плишкин Роман", "Васильев Михаил"];
+const administrativeManagers = ["Кравцов Артем", "Миронова Юлия", "Семенов Игорь", "Воробьева Нина", "Фролов Денис"];
+
+export function EmployeeTable({ employees, mode = "functional" }: { employees: Employee[]; mode?: SubordinationMode }) {
   const [query, setQuery] = useState("");
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [groupExportOpen, setGroupExportOpen] = useState<string | null>(null);
   const [metricSort, setMetricSort] = useState<{ key: "requests" | "sessions" | "uniqueAssistants" | "topAssistantRequests"; direction: "desc" | "asc" } | null>(null);
-  const [expandedByManager, setExpandedByManager] = useState<Record<string, boolean>>({
-    "Есина Яна": false,
-    "Плишкин Роман": false,
-    "Васильев Михаил": false
-  });
+  const [expandedByManager, setExpandedByManager] = useState<Record<string, boolean>>({});
 
   const managersByGroup: Record<string, string> = {
     A: "Есина Яна",
@@ -23,6 +25,16 @@ export function EmployeeTable({ employees }: { employees: Employee[] }) {
     if (employee.group) return employee.group;
     const sum = employee.id.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
     return ["A", "B", "C"][sum % 3];
+  };
+
+  const hash = (value: string) => value.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+
+  const getManager = (employee: Employee) => {
+    if (mode === "administrative") {
+      return administrativeManagers[hash(employee.id) % administrativeManagers.length];
+    }
+    const group = getGroup(employee);
+    return employee.manager ?? managersByGroup[group];
   };
 
   const toFi = (name: string) => {
@@ -48,8 +60,7 @@ export function EmployeeTable({ employees }: { employees: Employee[] }) {
   const grouped = useMemo(() => {
     const byManager = new Map<string, Employee[]>();
     for (const employee of filtered) {
-      const group = getGroup(employee);
-      const manager = employee.manager ?? managersByGroup[group];
+      const manager = getManager(employee);
       const current = byManager.get(manager) ?? [];
       current.push(employee);
       byManager.set(manager, current);
@@ -68,11 +79,12 @@ export function EmployeeTable({ employees }: { employees: Employee[] }) {
       });
     };
 
-    return ["Есина Яна", "Плишкин Роман", "Васильев Михаил"].map((manager) => ({
+    const managerOrder = mode === "administrative" ? administrativeManagers : functionalManagers;
+    return managerOrder.map((manager) => ({
       manager,
       employees: sortEmployees(byManager.get(manager) ?? [])
     }));
-  }, [filtered, metricSort]);
+  }, [filtered, metricSort, mode]);
 
   const toggleMetricSort = (key: "requests" | "sessions" | "uniqueAssistants" | "topAssistantRequests") => {
     setMetricSort((current) => {
@@ -88,7 +100,7 @@ export function EmployeeTable({ employees }: { employees: Employee[] }) {
   };
 
   const toggleAllManagers = () => {
-    const managers = ["Есина Яна", "Плишкин Роман", "Васильев Михаил"];
+    const managers = grouped.map((group) => group.manager);
     const shouldExpandAll = managers.some((manager) => !expandedByManager[manager]);
     setExpandedByManager(
       managers.reduce<Record<string, boolean>>((acc, manager) => {
@@ -132,10 +144,10 @@ export function EmployeeTable({ employees }: { employees: Employee[] }) {
           {isExportOpen ? (
             <div className="absolute right-0 top-[calc(100%+8px)] z-30 min-w-[150px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
               <button type="button" onClick={() => setIsExportOpen(false)} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
-                Скачать CSV
+                Скачать все подразделения CSV
               </button>
               <button type="button" onClick={() => setIsExportOpen(false)} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
-                Скачать XLSX
+                Скачать все подразделения XLSX
               </button>
             </div>
           ) : null}
@@ -205,7 +217,30 @@ export function EmployeeTable({ employees }: { employees: Employee[] }) {
                   <td className="px-3 py-2 text-slate-700">{formatNumber(groupSessions)}</td>
                   <td className="px-3 py-2 text-slate-700">{formatNumber(groupAssistants)}</td>
                   <td className="px-3 py-2 text-slate-700 break-words leading-4">
-                    {topAssistant ? topAssistant[0] : "-"}
+                    <div className="flex items-center justify-between gap-2">
+                      <span>{topAssistant ? topAssistant[0] : "-"}</span>
+                      <div className="relative shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setGroupExportOpen((current) => (current === manager ? null : manager))}
+                          className="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+                          title="Скачать статистику подразделения"
+                          aria-label="Скачать статистику подразделения"
+                        >
+                          <Download size={13} />
+                        </button>
+                        {groupExportOpen === manager ? (
+                          <div className="absolute right-0 top-[calc(100%+6px)] z-30 min-w-[210px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+                            <button type="button" onClick={() => setGroupExportOpen(null)} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
+                              Скачать команду CSV
+                            </button>
+                            <button type="button" onClick={() => setGroupExportOpen(null)} className="block w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">
+                              Скачать команду XLSX
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
                   </td>
                 </tr>
                 {isExpanded

@@ -3,10 +3,12 @@ import { Bot, BrainCircuit, ChevronDown, Home, Send, Sparkles, UserRound, Zap } 
 
 export function MegaMenu({
   onOpenActivity,
-  onOpenAssistants
+  onOpenAssistants,
+  onOpenMyStats
 }: {
   onOpenActivity: () => void;
   onOpenAssistants: () => void;
+  onOpenMyStats: () => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -125,6 +127,20 @@ export function MegaMenu({
                     <span className="block text-sm font-bold text-slate-950">AI-ассистенты команды</span>
                   </span>
                   <ChevronDown size={16} className="ml-auto -rotate-90 text-pink-600" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenMyStats}
+                  className="flex min-h-14 items-center gap-3 rounded-xl border border-cyan-100 bg-cyan-50 px-3.5 py-2.5 text-left transition hover:border-cyan-200 hover:bg-cyan-100"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-cyan-600 text-white">
+                    <Sparkles size={17} />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold text-slate-950">Моя AI-статистика</span>
+                  </span>
+                  <ChevronDown size={16} className="ml-auto -rotate-90 text-cyan-600" />
                 </button>
               </div>
             </div>
